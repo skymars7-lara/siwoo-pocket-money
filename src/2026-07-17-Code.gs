@@ -7,6 +7,17 @@ const HEADERS_ = Object.freeze([
   'Description', 'Memo', 'From', 'CreatedAt', 'UpdatedAt',
 ]);
 
+function doGet() {
+  return HtmlService.createTemplateFromFile('2026-07-17-Index')
+    .evaluate()
+    .setTitle('임시우 용돈관리')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+function include_(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
 function normalizeTransaction_(input) {
   const amount = Number(input.amount);
   if (!Number.isInteger(amount) || amount < 1) {

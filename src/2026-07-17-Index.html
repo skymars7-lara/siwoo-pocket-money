@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#b8e7ff">
+  <style>
+    :root { --sky:#b8e7ff; --sky-deep:#69bce8; --mint:#d8f6e8; --peach:#ffe1d5; --cream:#fffaf1; --ink:#26343b; --muted:#6d7f87; --coral:#ec745f; --green:#2d9a72; --white:#fff; --line:#dce9ed; --shadow:#c9e1e9; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:linear-gradient(180deg,#dff5ff 0,#f8fcff 42%,#fff9ee 100%); color:var(--ink); font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif; }
+    button,input,select,textarea { font:inherit; }
+    button { color:inherit; }
+    .app { width:min(100%,720px); min-height:100vh; margin:auto; padding:20px 18px 104px; background:rgba(255,250,241,.82); }
+    .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .brand { margin:0; font-size:20px; font-weight:950; letter-spacing:-.04em; }
+    .date-chip { padding:8px 11px; border:2px solid var(--white); border-radius:999px; background:var(--mint); font-size:12px; font-weight:800; }
+    .screen { display:none; animation:fade .2s ease; }
+    .screen.active { display:block; }
+    @keyframes fade { from { opacity:0; transform:translateY(5px); } }
+    .hero { position:relative; overflow:hidden; padding:18px 16px 20px; border:3px solid var(--white); border-radius:28px; background:linear-gradient(#aee4ff 0 54%,#c9efb6 54%); box-shadow:0 7px 0 var(--shadow); text-align:center; }
+    .hero:before { content:""; position:absolute; inset:18px 10% auto; height:52px; background:radial-gradient(circle,#fff 0 38%,transparent 40%) 0 0/60px 30px; opacity:.65; }
+    .characters { position:relative; display:block; width:100%; max-height:285px; margin:auto; object-fit:contain; image-rendering:auto; filter:drop-shadow(0 5px 0 rgba(65,111,88,.18)); }
+    .wallet { position:relative; display:inline-block; min-width:72%; margin-top:-8px; padding:13px 20px; border:3px solid #5c7783; border-radius:18px; background:var(--white); box-shadow:0 5px 0 #8fb3c2; }
+    .wallet small { display:block; color:var(--muted); font-weight:800; }
+    .balance { margin-top:3px; font-size:clamp(34px,10vw,52px); font-weight:950; letter-spacing:-.06em; }
+    .summary-grid,.action-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:16px; }
+    .card { border:2px solid var(--white); border-radius:20px; background:var(--white); box-shadow:0 5px 0 var(--line); }
+    .summary { padding:16px; }
+    .summary small { display:block; margin-bottom:5px; color:var(--muted); font-weight:750; }
+    .summary strong { font-size:20px; }
+    .summary.income { background:var(--mint); }
+    .summary.expense { background:var(--peach); }
+    .big-button { min-height:60px; border:0; border-radius:18px; box-shadow:0 5px 0 rgba(64,93,102,.2); font-weight:900; cursor:pointer; transition:transform .12s,box-shadow .12s; }
+    .big-button:active { transform:translateY(4px) scale(.98); box-shadow:0 1px 0 rgba(64,93,102,.2); }
+    .big-button.sky { background:var(--sky); }
+    .big-button.peach { background:#ffc4b1; }
+    .page-title { margin:8px 0 18px; font-size:28px; letter-spacing:-.04em; }
+    .panel { padding:18px; }
+    .type-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:18px; padding:5px; border-radius:17px; background:#edf3f5; }
+    .type-tab { padding:12px; border:0; border-radius:13px; background:transparent; font-weight:900; cursor:pointer; }
+    .type-tab.active { background:var(--white); box-shadow:0 2px 8px rgba(65,93,104,.12); }
+    .field { display:grid; gap:7px; margin-bottom:14px; }
+    .field label { font-size:13px; font-weight:850; }
+    .input { width:100%; min-height:50px; padding:12px 14px; border:2px solid var(--line); border-radius:14px; outline:none; background:var(--white); font-size:16px; }
+    .input:focus { border-color:var(--sky-deep); box-shadow:0 0 0 3px rgba(105,188,232,.15); }
+    textarea.input { min-height:84px; resize:vertical; }
+    .conditional.hidden { display:none; }
+    .error { min-height:20px; margin:6px 0; color:#c04435; font-size:14px; font-weight:750; }
+    .save { width:100%; background:var(--sky); }
+    .save:disabled { opacity:.55; cursor:wait; }
+    .filters { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px; }
+    .search { margin-bottom:12px; }
+    .history-list { display:grid; gap:10px; }
+    .transaction { width:100%; padding:15px; border:2px solid var(--line); border-radius:18px; background:var(--white); text-align:left; cursor:pointer; }
+    .transaction-row { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .transaction small { color:var(--muted); }
+    .money { font-size:17px; font-weight:950; white-space:nowrap; }
+    .money.income { color:var(--green); }.money.expense { color:var(--coral); }
+    .empty { padding:38px 16px; border:2px dashed var(--line); border-radius:20px; color:var(--muted); text-align:center; }
+    .loading { position:fixed; inset:0; z-index:20; display:grid; place-items:center; background:rgba(255,250,241,.82); font-weight:900; }
+    .loading.hidden { display:none; }
+    .toast { position:fixed; left:50%; bottom:92px; z-index:30; transform:translate(-50%,20px); padding:12px 18px; border-radius:14px; background:var(--ink); color:white; opacity:0; pointer-events:none; transition:.2s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .bottom-nav { position:fixed; left:50%; bottom:0; z-index:10; display:grid; grid-template-columns:repeat(3,1fr); width:min(100%,720px); padding:8px 12px max(8px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:rgba(255,255,255,.96); transform:translateX(-50%); backdrop-filter:blur(12px); }
+    .nav-button { display:grid; gap:2px; justify-items:center; padding:8px; border:0; border-radius:14px; background:transparent; color:var(--muted); font-size:11px; font-weight:850; cursor:pointer; }
+    .nav-button span { font-size:22px; }.nav-button.active { background:#e9f7fd; color:#267da9; }
+    @media (min-width:640px) { .app { padding:28px 30px 108px; } .hero { padding-inline:36px; } }
+  </style>
+</head>
+<body>
+  <div id="loading" class="loading">용돈 마을을 불러오는 중...</div>
+  <div id="toast" class="toast" role="status"></div>
+  <main class="app">
+    <header class="topbar"><h1 class="brand">임시우 용돈관리</h1><span id="today" class="date-chip"></span></header>
+
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <img class="characters" alt="아빠, 엄마, 시우 픽셀 캐릭터" src="<?!= include_('2026-07-17-CharacterAsset') ?>">
+        <div class="wallet"><small>시우의 지갑</small><div id="balance" class="balance">₩0</div></div>
+      </div>
+      <div class="summary-grid">
+        <div class="card summary income"><small>이번 달 받은 돈</small><strong id="monthly-income">₩0</strong></div>
+        <div class="card summary expense"><small>이번 달 쓴 돈</small><strong id="monthly-expense">₩0</strong></div>
+      </div>
+      <div class="action-grid">
+        <button class="big-button sky" data-new-type="Income">＋ 용돈 받기</button>
+        <button class="big-button peach" data-new-type="Expense">－ 지출하기</button>
+      </div>
+    </section>
+
+    <section id="screen-form" class="screen">
+      <h2 id="form-title" class="page-title">새 기록</h2>
+      <form id="transaction-form" class="card panel">
+        <div class="type-tabs"><button class="type-tab active" type="button" data-type="Income">용돈 받기</button><button class="type-tab" type="button" data-type="Expense">지출하기</button></div>
+        <input id="type" type="hidden" value="Income">
+        <div class="field"><label for="date">날짜</label><input id="date" class="input" type="date" required></div>
+        <div class="field"><label for="amount">금액</label><input id="amount" class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 10000" required></div>
+        <div id="income-fields" class="conditional field"><label for="from">준 사람</label><select id="from" class="input"><option>아빠</option><option>엄마</option><option>기타</option></select></div>
+        <div id="expense-fields" class="conditional field hidden"><label for="category">카테고리</label><select id="category" class="input"><option>간식</option><option>장난감</option><option>문구</option><option>게임</option><option>저축</option><option>기타</option></select></div>
+        <div class="field"><label for="description">내용</label><input id="description" class="input" maxlength="60" placeholder="무엇에 대한 기록인가요?" required></div>
+        <div class="field"><label for="memo">메모 <small>(선택)</small></label><textarea id="memo" class="input" maxlength="200" placeholder="기억해 둘 내용을 적어 주세요."></textarea></div>
+        <p id="form-error" class="error" role="alert"></p>
+        <button id="save" class="big-button save" type="submit">저장하기</button>
+      </form>
+    </section>
+
+    <section id="screen-history" class="screen">
+      <h2 class="page-title">용돈 내역</h2>
+      <div class="filters"><select id="period" class="input"><option value="month">이번 달</option><option value="week">이번 주</option><option value="all">전체</option></select><select id="kind" class="input"><option value="all">전체 종류</option><option value="Income">수입</option><option value="Expense">지출</option></select></div>
+      <input id="search" class="input search" type="search" placeholder="내용 검색">
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <nav id="bottom-nav" class="bottom-nav" aria-label="주 메뉴">
+    <button class="nav-button active" data-screen="home"><span>🏠</span>홈</button>
+    <button class="nav-button" data-screen="form"><span>✍️</span>등록</button>
+    <button class="nav-button" data-screen="history"><span>📜</span>내역</button>
+  </nav>
+
+  <script>
+    const state = { summary:{balance:0,monthlyIncome:0,monthlyExpense:0}, transactions:[], editingId:null, busy:false };
+    const el = (id) => document.getElementById(id);
+    const won = (amount) => new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(amount);
+    const localDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(date);
+
+    function applyServerState(data) {
+      state.summary = data.summary;
+      state.transactions = data.transactions;
+      state.busy = false;
+      el('loading').classList.add('hidden');
+      el('save').disabled = false;
+      renderHome();
+      renderHistory();
+      if (state.editingId !== null) state.editingId = null;
+    }
+    function showError(error) {
+      state.busy = false;
+      el('loading').classList.add('hidden');
+      el('save').disabled = false;
+      el('form-error').textContent = error && error.message ? error.message : '저장하지 못했어요. 다시 시도해 주세요.';
+    }
+    function renderHome() {
+      el('balance').textContent = won(state.summary.balance);
+      el('monthly-income').textContent = won(state.summary.monthlyIncome);
+      el('monthly-expense').textContent = won(state.summary.monthlyExpense);
+    }
+    function renderHistory() {
+      const query = el('search').value.trim().toLocaleLowerCase('ko-KR');
+      const rows = state.transactions.filter((item) => (el('kind').value === 'all' || item.type === el('kind').value) && item.description.toLocaleLowerCase('ko-KR').includes(query));
+      el('history-list').innerHTML = rows.length ? rows.map((item) => `<button type="button" class="transaction" data-id="${item.id}"><div class="transaction-row"><span><strong>${escapeHtml(item.description)}</strong><br><small>${item.date} · ${escapeHtml(item.category)}</small></span><span class="money ${item.type === 'Income' ? 'income' : 'expense'}">${item.type === 'Income' ? '+' : '−'}${won(item.amount)}</span></div></button>`).join('') : '<div class="empty">아직 표시할 기록이 없어요.</div>';
+    }
+    function escapeHtml(value) { const node=document.createElement('div'); node.textContent=String(value); return node.innerHTML; }
+    function setType(type) {
+      el('type').value = type;
+      document.querySelectorAll('.type-tab').forEach((button) => button.classList.toggle('active', button.dataset.type === type));
+      el('income-fields').classList.toggle('hidden', type !== 'Income');
+      el('expense-fields').classList.toggle('hidden', type !== 'Expense');
+    }
+    function resetForm(type = 'Income') {
+      el('transaction-form').reset(); state.editingId = null; el('date').value = localDate(); el('form-error').textContent = ''; setType(type); el('form-title').textContent = '새 기록';
+    }
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach((screen) => screen.classList.toggle('active', screen.id === `screen-${name}`));
+      document.querySelectorAll('.nav-button').forEach((button) => button.classList.toggle('active', button.dataset.screen === name));
+    }
+    function submitTransaction(event) {
+      event.preventDefault(); if (state.busy) return; state.busy = true; el('save').disabled = true; el('form-error').textContent = '';
+      const value = { date:el('date').value,type:el('type').value,amount:Number(el('amount').value),category:el('category').value,description:el('description').value,memo:el('memo').value,from:el('from').value };
+      const runner = google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError);
+      state.editingId ? runner.updateTransaction(state.editingId,value) : runner.createTransaction(value);
+    }
+    function showToast(message) { el('toast').textContent=message; el('toast').classList.add('show'); setTimeout(()=>el('toast').classList.remove('show'),1800); }
+
+    el('today').textContent = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'short'}).format(new Date());
+    el('date').value = localDate();
+    el('transaction-form').addEventListener('submit', submitTransaction);
+    document.querySelector('.type-tabs').addEventListener('click', (event) => event.target.dataset.type && setType(event.target.dataset.type));
+    document.querySelectorAll('[data-new-type]').forEach((button) => button.addEventListener('click', () => { resetForm(button.dataset.newType); showScreen('form'); }));
+    el('bottom-nav').addEventListener('click', (event) => { const button=event.target.closest('[data-screen]'); if(!button)return; if(button.dataset.screen==='form')resetForm(); showScreen(button.dataset.screen); });
+    ['kind','search'].forEach((id) => el(id).addEventListener('input',renderHistory));
+    google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError).getAppData();
+  </script>
+</body>
+</html>

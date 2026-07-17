@@ -47,6 +47,8 @@
     .conditional.hidden { display:none; }
     .error { min-height:20px; margin:6px 0; color:#c04435; font-size:14px; font-weight:750; }
     .save { width:100%; background:var(--sky); }
+    .delete { width:100%; margin-top:10px; background:#ffe8e3; color:#b44133; }
+    .delete.hidden { display:none; }
     .save:disabled { opacity:.55; cursor:wait; }
     .filters { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:10px; }
     .search { margin-bottom:12px; }
@@ -101,12 +103,14 @@
         <div class="field"><label for="memo">메모 <small>(선택)</small></label><textarea id="memo" class="input" maxlength="200" placeholder="기억해 둘 내용을 적어 주세요."></textarea></div>
         <p id="form-error" class="error" role="alert"></p>
         <button id="save" class="big-button save" type="submit">저장하기</button>
+        <button id="delete" class="big-button delete hidden" type="button">이 기록 삭제</button>
       </form>
     </section>
 
     <section id="screen-history" class="screen">
       <h2 class="page-title">용돈 내역</h2>
       <div class="filters"><select id="period" class="input"><option value="month">이번 달</option><option value="week">이번 주</option><option value="all">전체</option></select><select id="kind" class="input"><option value="all">전체 종류</option><option value="Income">수입</option><option value="Expense">지출</option></select></div>
+      <select id="category-filter" class="input search"><option value="all">전체 카테고리</option><option>간식</option><option>장난감</option><option>문구</option><option>게임</option><option>저축</option><option>기타</option></select>
       <input id="search" class="input search" type="search" placeholder="내용 검색">
       <div id="history-list" class="history-list"></div>
     </section>
@@ -119,25 +123,34 @@
   </nav>
 
   <script>
-    const state = { summary:{balance:0,monthlyIncome:0,monthlyExpense:0}, transactions:[], editingId:null, busy:false };
+    const state = { summary:{balance:0,monthlyIncome:0,monthlyExpense:0}, transactions:[], editingId:null, busy:false, pendingAction:null };
     const el = (id) => document.getElementById(id);
     const won = (amount) => new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(amount);
     const localDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(date);
 
     function applyServerState(data) {
+      const completedAction = state.pendingAction;
       state.summary = data.summary;
       state.transactions = data.transactions;
       state.busy = false;
+      state.pendingAction = null;
       el('loading').classList.add('hidden');
       el('save').disabled = false;
       renderHome();
       renderHistory();
-      if (state.editingId !== null) state.editingId = null;
+      if (completedAction) {
+        state.editingId = null;
+        resetForm();
+        showScreen('home');
+        showToast(completedAction === 'delete' ? '기록을 삭제했어요.' : '안전하게 저장했어요!');
+      }
     }
     function showError(error) {
       state.busy = false;
+      state.pendingAction = null;
       el('loading').classList.add('hidden');
       el('save').disabled = false;
+      el('delete').disabled = false;
       el('form-error').textContent = error && error.message ? error.message : '저장하지 못했어요. 다시 시도해 주세요.';
     }
     function renderHome() {
@@ -145,9 +158,27 @@
       el('monthly-income').textContent = won(state.summary.monthlyIncome);
       el('monthly-expense').textContent = won(state.summary.monthlyExpense);
     }
-    function renderHistory() {
+    function isInSelectedPeriod(transaction) {
+      if (el('period').value === 'all') return true;
+      const todayText = localDate();
+      const today = new Date(`${todayText}T12:00:00+09:00`);
+      const transactionDate = new Date(`${transaction.date}T12:00:00+09:00`);
+      if (el('period').value === 'week') {
+        const days = (today - transactionDate) / 86400000;
+        return days >= 0 && days < 7;
+      }
+      return transaction.date.slice(0, 7) === todayText.slice(0, 7);
+    }
+    function filteredTransactions() {
       const query = el('search').value.trim().toLocaleLowerCase('ko-KR');
-      const rows = state.transactions.filter((item) => (el('kind').value === 'all' || item.type === el('kind').value) && item.description.toLocaleLowerCase('ko-KR').includes(query));
+      return state.transactions.filter((transaction) => {
+        const categoryMatches = el('category-filter').value === 'all' || transaction.category === el('category-filter').value;
+        const kindMatches = el('kind').value === 'all' || transaction.type === el('kind').value;
+        return isInSelectedPeriod(transaction) && categoryMatches && kindMatches && transaction.description.toLocaleLowerCase('ko-KR').includes(query);
+      });
+    }
+    function renderHistory() {
+      const rows = filteredTransactions();
       el('history-list').innerHTML = rows.length ? rows.map((item) => `<button type="button" class="transaction" data-id="${item.id}"><div class="transaction-row"><span><strong>${escapeHtml(item.description)}</strong><br><small>${item.date} · ${escapeHtml(item.category)}</small></span><span class="money ${item.type === 'Income' ? 'income' : 'expense'}">${item.type === 'Income' ? '+' : '−'}${won(item.amount)}</span></div></button>`).join('') : '<div class="empty">아직 표시할 기록이 없어요.</div>';
     }
     function escapeHtml(value) { const node=document.createElement('div'); node.textContent=String(value); return node.innerHTML; }
@@ -158,7 +189,31 @@
       el('expense-fields').classList.toggle('hidden', type !== 'Expense');
     }
     function resetForm(type = 'Income') {
-      el('transaction-form').reset(); state.editingId = null; el('date').value = localDate(); el('form-error').textContent = ''; setType(type); el('form-title').textContent = '새 기록';
+      el('transaction-form').reset(); state.editingId = null; el('date').value = localDate(); el('form-error').textContent = ''; setType(type); el('form-title').textContent = '새 기록'; el('save').textContent='저장하기'; el('delete').disabled=false; el('delete').classList.add('hidden');
+    }
+    function openEditor(id) {
+      const transaction = state.transactions.find((item) => item.id === id);
+      if (!transaction) return;
+      state.editingId = id;
+      el('date').value = transaction.date;
+      el('amount').value = transaction.amount;
+      el('category').value = transaction.category;
+      el('description').value = transaction.description;
+      el('memo').value = transaction.memo;
+      el('from').value = transaction.from || '아빠';
+      setType(transaction.type);
+      el('form-title').textContent = '기록 고치기';
+      el('save').textContent = '수정 저장';
+      el('delete').classList.remove('hidden');
+      el('form-error').textContent = '';
+      showScreen('form');
+    }
+    function deleteCurrentTransaction() {
+      if (!state.editingId || state.busy || !confirm('이 기록을 삭제할까요?')) return;
+      state.busy = true;
+      state.pendingAction = 'delete';
+      el('delete').disabled = true;
+      google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError).deleteTransaction(state.editingId);
     }
     function showScreen(name) {
       document.querySelectorAll('.screen').forEach((screen) => screen.classList.toggle('active', screen.id === `screen-${name}`));
@@ -167,6 +222,7 @@
     function submitTransaction(event) {
       event.preventDefault(); if (state.busy) return; state.busy = true; el('save').disabled = true; el('form-error').textContent = '';
       const value = { date:el('date').value,type:el('type').value,amount:Number(el('amount').value),category:el('category').value,description:el('description').value,memo:el('memo').value,from:el('from').value };
+      state.pendingAction = state.editingId ? 'update' : 'create';
       const runner = google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError);
       state.editingId ? runner.updateTransaction(state.editingId,value) : runner.createTransaction(value);
     }
@@ -178,7 +234,9 @@
     document.querySelector('.type-tabs').addEventListener('click', (event) => event.target.dataset.type && setType(event.target.dataset.type));
     document.querySelectorAll('[data-new-type]').forEach((button) => button.addEventListener('click', () => { resetForm(button.dataset.newType); showScreen('form'); }));
     el('bottom-nav').addEventListener('click', (event) => { const button=event.target.closest('[data-screen]'); if(!button)return; if(button.dataset.screen==='form')resetForm(); showScreen(button.dataset.screen); });
-    ['kind','search'].forEach((id) => el(id).addEventListener('input',renderHistory));
+    el('history-list').addEventListener('click', (event) => { const button=event.target.closest('[data-id]'); if(button)openEditor(button.dataset.id); });
+    el('delete').addEventListener('click', deleteCurrentTransaction);
+    ['period','kind','category-filter','search'].forEach((id) => el(id).addEventListener('input',renderHistory));
     google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError).getAppData();
   </script>
 </body>

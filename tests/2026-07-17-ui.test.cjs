@@ -23,3 +23,19 @@ test('서버 성공 이후에만 상태를 갱신하고 실패를 별도로 처�
 test('가족 캐릭터 Data URI 조각을 포함한다', () => {
   assert.match(html, /include_\('2026-07-17-CharacterAsset'\)/);
 });
+
+test('수정과 삭제를 거래 ID로 서버에 요청한다', () => {
+  assert.match(html, /function openEditor\(id\)/);
+  assert.match(html, /runner\.updateTransaction\(state\.editingId/);
+  assert.match(html, /deleteTransaction\(state\.editingId\)/);
+});
+
+test('기간, 종류, 카테고리, 내용으로 내역을 필터한다', () => {
+  assert.match(html, /function isInSelectedPeriod\(transaction\)/);
+  assert.match(html, /id="category-filter"/);
+  assert.match(html, /function filteredTransactions\(\)/);
+});
+
+test('삭제 전에 사용자 확인을 요구한다', () => {
+  assert.match(html, /confirm\('이 기록을 삭제할까요\?'\)/);
+});

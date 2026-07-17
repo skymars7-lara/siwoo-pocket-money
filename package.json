@@ -1,0 +1,10 @@
+{
+  "name": "2026-07-17-pocket-money-manager",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "@google/clasp": "latest"
+  }
+}

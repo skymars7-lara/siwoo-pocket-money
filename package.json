@@ -2,7 +2,11 @@
   "name": "2026-07-17-pocket-money-manager",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "build:assets": "powershell -ExecutionPolicy Bypass -File scripts/2026-07-17-build-assets.ps1",
+    "push": "clasp push",
+    "open": "clasp open",
+    "deploy": "clasp deploy --description 2026-07-17-pocket-money-manager"
   },
   "devDependencies": {
     "@google/clasp": "latest"

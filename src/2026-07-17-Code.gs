@@ -1,6 +1,11 @@
 const TYPES_ = Object.freeze({ INCOME: 'Income', EXPENSE: 'Expense' });
 const EXPENSE_CATEGORIES_ = Object.freeze(['간식', '장난감', '문구', '게임', '저축', '기타']);
 const INCOME_FROM_ = Object.freeze(['아빠', '엄마', '기타']);
+const SHEET_NAME_ = 'Transactions';
+const HEADERS_ = Object.freeze([
+  'ID', 'Date', 'Type', 'Amount', 'Category',
+  'Description', 'Memo', 'From', 'CreatedAt', 'UpdatedAt',
+]);
 
 function normalizeTransaction_(input) {
   const amount = Number(input.amount);
@@ -59,4 +64,103 @@ function formatDate_(date, pattern) {
     return result;
   }, {});
   return pattern === 'yyyy-MM' ? `${parts.year}-${parts.month}` : `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function getSheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  if (!id) throw new Error('Script Properties에 SPREADSHEET_ID를 설정해 주세요.');
+  const spreadsheet = SpreadsheetApp.openById(id);
+  const sheet = spreadsheet.getSheetByName(SHEET_NAME_) || spreadsheet.insertSheet(SHEET_NAME_);
+  if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS_);
+  return sheet;
+}
+
+function rowsToTransactions_(rows) {
+  return rows.map((row) => ({
+    id: String(row[0] || ''),
+    date: String(row[1] || ''),
+    type: String(row[2] || ''),
+    amount: Number(row[3]),
+    category: String(row[4] || ''),
+    description: String(row[5] || ''),
+    memo: String(row[6] || ''),
+    from: String(row[7] || ''),
+    createdAt: String(row[8] || ''),
+    updatedAt: String(row[9] || ''),
+  })).filter((transaction) => (
+    transaction.id
+    && /^\d{4}-\d{2}-\d{2}$/.test(transaction.date)
+    && [TYPES_.INCOME, TYPES_.EXPENSE].includes(transaction.type)
+    && Number.isFinite(transaction.amount)
+  )).sort((a, b) => (
+    b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
+  ));
+}
+
+function readTransactions_() {
+  const sheet = getSheet_();
+  if (sheet.getLastRow() < 2) return [];
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS_.length).getValues();
+  return rowsToTransactions_(rows);
+}
+
+function buildResponse_() {
+  const transactions = readTransactions_();
+  return { summary: calculateSummary_(transactions, new Date()), transactions };
+}
+
+function getAppData() {
+  return buildResponse_();
+}
+
+function createTransaction(input) {
+  const value = normalizeTransaction_(input);
+  return withWriteLock_(() => {
+    const now = new Date().toISOString();
+    getSheet_().appendRow([
+      Utilities.getUuid(), value.date, value.type, value.amount, value.category,
+      value.description, value.memo, value.from, now, now,
+    ]);
+    return buildResponse_();
+  });
+}
+
+function updateTransaction(id, input) {
+  return mutateTransactionById_(id, input, false);
+}
+
+function deleteTransaction(id) {
+  return mutateTransactionById_(id, null, true);
+}
+
+function mutateTransactionById_(id, input, remove) {
+  return withWriteLock_(() => {
+    const sheet = getSheet_();
+    if (sheet.getLastRow() < 2) throw new Error('거래를 찾을 수 없습니다.');
+    const ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues().flat().map(String);
+    const index = ids.indexOf(String(id));
+    if (index < 0) throw new Error('거래를 찾을 수 없습니다.');
+    const rowNumber = index + 2;
+    if (remove) {
+      sheet.deleteRow(rowNumber);
+    } else {
+      const value = normalizeTransaction_(input);
+      const previous = sheet.getRange(rowNumber, 1, 1, HEADERS_.length).getValues()[0];
+      sheet.getRange(rowNumber, 1, 1, HEADERS_.length).setValues([[
+        previous[0], value.date, value.type, value.amount, value.category,
+        value.description, value.memo, value.from, previous[8], new Date().toISOString(),
+      ]]);
+    }
+    return buildResponse_();
+  });
+}
+
+function withWriteLock_(work) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    return work();
+  } finally {
+    lock.releaseLock();
+  }
 }

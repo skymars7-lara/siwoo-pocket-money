@@ -98,7 +98,6 @@
         <div class="field"><label for="date">날짜</label><input id="date" class="input" type="date" required></div>
         <div class="field"><label for="amount">금액</label><input id="amount" class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 10000" required></div>
         <div id="income-fields" class="conditional field"><label for="from">준 사람</label><select id="from" class="input"><option>아빠</option><option>엄마</option><option>기타</option></select></div>
-        <div id="expense-fields" class="conditional field hidden"><label for="category">카테고리</label><select id="category" class="input"><option>간식</option><option>장난감</option><option>문구</option><option>게임</option><option>저축</option><option>기타</option></select></div>
         <div class="field"><label for="description">내용</label><input id="description" class="input" maxlength="60" placeholder="무엇에 대한 기록인가요?" required></div>
         <div class="field"><label for="memo">메모 <small>(선택)</small></label><textarea id="memo" class="input" maxlength="200" placeholder="기억해 둘 내용을 적어 주세요."></textarea></div>
         <p id="form-error" class="error" role="alert"></p>
@@ -110,7 +109,6 @@
     <section id="screen-history" class="screen">
       <h2 class="page-title">용돈 내역</h2>
       <div class="filters"><select id="period" class="input"><option value="month">이번 달</option><option value="week">이번 주</option><option value="all">전체</option></select><select id="kind" class="input"><option value="all">전체 종류</option><option value="Income">수입</option><option value="Expense">지출</option></select></div>
-      <select id="category-filter" class="input search"><option value="all">전체 카테고리</option><option>간식</option><option>장난감</option><option>문구</option><option>게임</option><option>저축</option><option>기타</option></select>
       <input id="search" class="input search" type="search" placeholder="내용 검색">
       <div id="history-list" class="history-list"></div>
     </section>
@@ -172,9 +170,8 @@
     function filteredTransactions() {
       const query = el('search').value.trim().toLocaleLowerCase('ko-KR');
       return state.transactions.filter((transaction) => {
-        const categoryMatches = el('category-filter').value === 'all' || transaction.category === el('category-filter').value;
         const kindMatches = el('kind').value === 'all' || transaction.type === el('kind').value;
-        return isInSelectedPeriod(transaction) && categoryMatches && kindMatches && transaction.description.toLocaleLowerCase('ko-KR').includes(query);
+        return isInSelectedPeriod(transaction) && kindMatches && transaction.description.toLocaleLowerCase('ko-KR').includes(query);
       });
     }
     function renderHistory() {
@@ -186,7 +183,6 @@
       el('type').value = type;
       document.querySelectorAll('.type-tab').forEach((button) => button.classList.toggle('active', button.dataset.type === type));
       el('income-fields').classList.toggle('hidden', type !== 'Income');
-      el('expense-fields').classList.toggle('hidden', type !== 'Expense');
     }
     function resetForm(type = 'Income') {
       el('transaction-form').reset(); state.editingId = null; el('date').value = localDate(); el('form-error').textContent = ''; setType(type); el('form-title').textContent = '새 기록'; el('save').textContent='저장하기'; el('delete').disabled=false; el('delete').classList.add('hidden');
@@ -197,7 +193,6 @@
       state.editingId = id;
       el('date').value = transaction.date;
       el('amount').value = transaction.amount;
-      el('category').value = transaction.category;
       el('description').value = transaction.description;
       el('memo').value = transaction.memo;
       el('from').value = transaction.from || '아빠';
@@ -221,7 +216,7 @@
     }
     function submitTransaction(event) {
       event.preventDefault(); if (state.busy) return; state.busy = true; el('save').disabled = true; el('form-error').textContent = '';
-      const value = { date:el('date').value,type:el('type').value,amount:Number(el('amount').value),category:el('category').value,description:el('description').value,memo:el('memo').value,from:el('from').value };
+      const value = { date:el('date').value,type:el('type').value,amount:Number(el('amount').value),description:el('description').value,memo:el('memo').value,from:el('from').value };
       state.pendingAction = state.editingId ? 'update' : 'create';
       const runner = google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError);
       state.editingId ? runner.updateTransaction(state.editingId,value) : runner.createTransaction(value);
@@ -236,7 +231,7 @@
     el('bottom-nav').addEventListener('click', (event) => { const button=event.target.closest('[data-screen]'); if(!button)return; if(button.dataset.screen==='form')resetForm(); showScreen(button.dataset.screen); });
     el('history-list').addEventListener('click', (event) => { const button=event.target.closest('[data-id]'); if(button)openEditor(button.dataset.id); });
     el('delete').addEventListener('click', deleteCurrentTransaction);
-    ['period','kind','category-filter','search'].forEach((id) => el(id).addEventListener('input',renderHistory));
+    ['period','kind','search'].forEach((id) => el(id).addEventListener('input',renderHistory));
     google.script.run.withSuccessHandler(applyServerState).withFailureHandler(showError).getAppData();
   </script>
 </body>

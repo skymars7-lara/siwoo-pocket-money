@@ -30,12 +30,17 @@ test('수정과 삭제를 거래 ID로 서버에 요청한다', () => {
   assert.match(html, /deleteTransaction\(state\.editingId\)/);
 });
 
-test('기간, 종류, 카테고리, 내용으로 내역을 필터한다', () => {
+test('기간, 종류, 내용으로 내역을 필터한다', () => {
   assert.match(html, /function isInSelectedPeriod\(transaction\)/);
-  assert.match(html, /id="category-filter"/);
   assert.match(html, /function filteredTransactions\(\)/);
 });
 
 test('삭제 전에 사용자 확인을 요구한다', () => {
   assert.match(html, /confirm\('이 기록을 삭제할까요\?'\)/);
+});
+
+test('지출 등록 화면에서 카테고리 입력을 요구하지 않는다', () => {
+  assert.doesNotMatch(html, /id="category"/);
+  assert.doesNotMatch(html, /id="category-filter"/);
+  assert.doesNotMatch(html, /category:el\('category'\)/);
 });

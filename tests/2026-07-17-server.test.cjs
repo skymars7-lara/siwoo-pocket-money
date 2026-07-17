@@ -56,3 +56,26 @@ test('시트 행을 거래 객체로 바꾸고 최신순으로 정렬한다', ()
   assert.deepEqual(actual.map((transaction) => transaction.id), ['b', 'a']);
   assert.equal(actual[0].amount, 2500);
 });
+
+test('Spreadsheet 날짜 객체를 yyyy-MM-dd로 바꿔 합계에 포함한다', () => {
+  const rows = [[
+    'date-object', new Date('2026-07-17T00:00:00+09:00'), 'Income', 10000,
+    '용돈', '테스트 용돈', '', '아빠',
+    '2026-07-17T01:00:00.000Z', '2026-07-17T01:00:00.000Z',
+  ]];
+
+  const transactions = gas.rowsToTransactions_(rows);
+  const summary = gas.calculateSummary_(transactions, new Date('2026-07-17T12:00:00+09:00'));
+
+  assert.equal(transactions[0].date, '2026-07-17');
+  assert.equal(summary.balance, 10000);
+});
+
+test('카테고리 없는 지출을 지출 고정값으로 저장한다', () => {
+  const actual = gas.normalizeTransaction_({
+    date: '2026-07-17', type: 'Expense', amount: 2500,
+    description: '편의점', memo: '', from: '',
+  });
+
+  assert.equal(actual.category, '지출');
+});

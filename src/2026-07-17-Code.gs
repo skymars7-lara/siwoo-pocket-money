@@ -1,7 +1,7 @@
 const TYPES_ = Object.freeze({ INCOME: 'Income', EXPENSE: 'Expense' });
-const EXPENSE_CATEGORIES_ = Object.freeze(['간식', '장난감', '문구', '게임', '저축', '기타']);
 const INCOME_FROM_ = Object.freeze(['아빠', '엄마', '기타']);
 const SHEET_NAME_ = 'Transactions';
+const SPREADSHEET_ID_ = '1pJBgxD_YpNZC1eu_Sjovi99gB10kQKWxlvhfqCQVOWc';
 const HEADERS_ = Object.freeze([
   'ID', 'Date', 'Type', 'Amount', 'Category',
   'Description', 'Memo', 'From', 'CreatedAt', 'UpdatedAt',
@@ -34,14 +34,11 @@ function normalizeTransaction_(input) {
   if (input.type === TYPES_.INCOME && !INCOME_FROM_.includes(input.from)) {
     throw new Error('준 사람을 선택해 주세요.');
   }
-  if (input.type === TYPES_.EXPENSE && !EXPENSE_CATEGORIES_.includes(input.category)) {
-    throw new Error('카테고리를 선택해 주세요.');
-  }
   return {
     date: input.date,
     type: input.type,
     amount,
-    category: input.type === TYPES_.INCOME ? '용돈' : input.category,
+    category: input.type === TYPES_.INCOME ? '용돈' : '지출',
     description,
     memo: String(input.memo || '').trim(),
     from: input.type === TYPES_.INCOME ? input.from : '',
@@ -78,8 +75,8 @@ function formatDate_(date, pattern) {
 }
 
 function getSheet_() {
-  const id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
-  if (!id) throw new Error('Script Properties에 SPREADSHEET_ID를 설정해 주세요.');
+  const configuredId = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  const id = configuredId || SPREADSHEET_ID_;
   const spreadsheet = SpreadsheetApp.openById(id);
   const sheet = spreadsheet.getSheetByName(SHEET_NAME_) || spreadsheet.insertSheet(SHEET_NAME_);
   if (sheet.getLastRow() === 0) sheet.appendRow(HEADERS_);
@@ -89,7 +86,7 @@ function getSheet_() {
 function rowsToTransactions_(rows) {
   return rows.map((row) => ({
     id: String(row[0] || ''),
-    date: String(row[1] || ''),
+    date: normalizeSheetDate_(row[1]),
     type: String(row[2] || ''),
     amount: Number(row[3]),
     category: String(row[4] || ''),
@@ -113,6 +110,14 @@ function readTransactions_() {
   if (sheet.getLastRow() < 2) return [];
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, HEADERS_.length).getValues();
   return rowsToTransactions_(rows);
+}
+
+function normalizeSheetDate_(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return formatDate_(value, 'yyyy-MM-dd');
+  }
+  const text = String(value || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : '';
 }
 
 function buildResponse_() {

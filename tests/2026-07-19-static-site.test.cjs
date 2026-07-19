@@ -34,3 +34,16 @@ test('서버 성공 응답 뒤에만 앱 상태를 교체한다', () => {
 test('지출 입력에서 카테고리를 요구하지 않는다', () => {
   assert.doesNotMatch(html + app, /id="category"|category-filter/);
 });
+
+test('아빠와 엄마 캐리커처가 수입 등록 바로가기다', () => {
+  assert.match(html, /2026-07-19-dad-caricature\.webp/);
+  assert.match(html, /2026-07-19-mom-caricature\.webp/);
+  assert.match(html, /data-income-from="아빠"/);
+  assert.match(html, /data-income-from="엄마"/);
+  assert.match(app, /button\.dataset\.incomeFrom/);
+  assert.match(app, /el\('from'\)\.value=button\.dataset\.incomeFrom/);
+});
+
+test('아이 캐릭터는 이번 화면에 표시하지 않는다', () => {
+  assert.doesNotMatch(html, /family-characters\.webp/);
+});

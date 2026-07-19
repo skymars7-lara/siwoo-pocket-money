@@ -16,7 +16,8 @@
 - 기존 Spreadsheet와 거래 데이터, Apps Script 배포 ID를 유지한다.
 - 지출 입력은 날짜, 금액, 내용, 메모만 제공하고 Category는 `지출`로 자동 저장한다.
 - 저장 성공 응답 이전에는 잔액과 내역을 갱신하지 않는다.
-- 기존 가족 캐릭터 WebP와 B형 게임 UI를 유지한다.
+- B형 게임 UI를 유지한다.
+- 메인 화면의 기존 3인 이미지는 사진 기반 아빠·엄마 16비트 캐리커처로 교체하고, 캐릭터 선택 시 해당 제공자의 수입 폼을 연다.
 
 ## 파일 구조
 
@@ -25,7 +26,8 @@
 - `site/2026-07-19-styles.css`: 반응형 캐릭터 중심 디자인
 - `site/2026-07-19-api.js`: JSONP 콜백 수명주기와 API 메서드
 - `site/2026-07-19-app.js`: 상태, 렌더링, 폼, 필터, 수정·삭제
-- `site/assets/2026-07-17-family-characters.webp`: 기존 캐릭터 복사본
+- `site/assets/2026-07-19-dad-caricature.webp`: 클릭 가능한 아빠 캐리커처
+- `site/assets/2026-07-19-mom-caricature.webp`: 클릭 가능한 엄마 캐리커처
 - `tests/2026-07-19-jsonp-api.test.cjs`: 서버 라우팅·응답 테스트
 - `tests/2026-07-19-static-site.test.cjs`: 정적 사이트 구조·통신 규칙 테스트
 - `docs/2026-07-19-github-pages-deployment-guide.md`: 저장소와 Pages 운영 안내

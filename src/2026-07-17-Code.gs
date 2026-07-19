@@ -7,11 +7,64 @@ const HEADERS_ = Object.freeze([
   'Description', 'Memo', 'From', 'CreatedAt', 'UpdatedAt',
 ]);
 
-function doGet() {
+function doGet(event) {
+  if (event && event.parameter && event.parameter.action) {
+    return handleJsonpRequest_(event.parameter);
+  }
+  return renderWebApp_();
+}
+
+function renderWebApp_() {
   return HtmlService.createTemplateFromFile('2026-07-17-Index')
     .evaluate()
     .setTitle('임시우 용돈관리')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+function validateCallback_(name) {
+  const callback = String(name || '');
+  if (!/^[A-Za-z_$][0-9A-Za-z_$]{0,63}$/.test(callback)) {
+    throw new Error('올바르지 않은 콜백입니다.');
+  }
+  return callback;
+}
+
+function parseJsonpPayload_(text) {
+  const payload = String(text || '{}');
+  if (payload.length > 4000) throw new Error('입력 내용이 너무 깁니다.');
+  return JSON.parse(payload);
+}
+
+function routeJsonpAction_(action, parameters, services) {
+  if (action === 'list') return services.list();
+  if (action === 'create') return services.create(parseJsonpPayload_(parameters.payload));
+  if (action === 'update') return services.update(parameters.id, parseJsonpPayload_(parameters.payload));
+  if (action === 'delete') return services.remove(parameters.id);
+  throw new Error('지원하지 않는 요청입니다.');
+}
+
+function handleJsonpRequest_(parameters) {
+  let callback = 'callback';
+  try {
+    callback = validateCallback_(parameters.callback);
+    const data = routeJsonpAction_(parameters.action, parameters, {
+      list: getAppData,
+      create: createTransaction,
+      update: updateTransaction,
+      remove: deleteTransaction,
+    });
+    return jsonpOutput_(callback, { ok: true, data });
+  } catch (error) {
+    const safeCallback = /^[A-Za-z_$][0-9A-Za-z_$]{0,63}$/.test(String(parameters.callback || ''))
+      ? String(parameters.callback)
+      : callback;
+    return jsonpOutput_(safeCallback, { ok: false, error: error.message || '요청을 처리하지 못했습니다.' });
+  }
+}
+
+function jsonpOutput_(callback, body) {
+  return ContentService.createTextOutput(`${callback}(${JSON.stringify(body)});`)
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
 
 function include_(filename) {

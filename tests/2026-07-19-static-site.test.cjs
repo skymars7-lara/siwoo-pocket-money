@@ -1,0 +1,36 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const html = fs.readFileSync('site/index.html', 'utf8');
+const api = fs.readFileSync('site/2026-07-19-api.js', 'utf8');
+const app = fs.readFileSync('site/2026-07-19-app.js', 'utf8');
+
+test('GitHub Pages 핵심 3화면과 외부 자산을 제공한다', () => {
+  for (const id of ['screen-home', 'screen-form', 'screen-history', 'bottom-nav']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /2026-07-19-styles\.css/);
+  assert.match(html, /2026-07-19-api\.js/);
+  assert.match(html, /2026-07-19-app\.js/);
+});
+
+test('Apps Script 템플릿과 google.script.run을 사용하지 않는다', () => {
+  assert.doesNotMatch(html + api + app, /<\?!=|google\.script\.run/);
+});
+
+test('JSONP 요청을 성공과 제한시간에 모두 정리한다', () => {
+  assert.match(api, /script\.remove\(\)/);
+  assert.match(api, /delete window\[callbackName\]/);
+  assert.match(api, /setTimeout/);
+  assert.match(api, /15000/);
+});
+
+test('서버 성공 응답 뒤에만 앱 상태를 교체한다', () => {
+  assert.match(app, /await SiwooApi\.(create|update)/);
+  assert.match(app, /applyServerState\(data\)/);
+});
+
+test('지출 입력에서 카테고리를 요구하지 않는다', () => {
+  assert.doesNotMatch(html + app, /id="category"|category-filter/);
+});

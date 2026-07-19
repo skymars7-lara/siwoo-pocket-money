@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#b8e7ff">
+  <title>임시우 용돈관리</title>
+  <link rel="stylesheet" href="2026-07-19-styles.css">
+</head>
+<body>
+  <div id="loading" class="loading">용돈 마을을 불러오는 중...</div>
+  <div id="toast" class="toast" role="status"></div>
+  <main class="app">
+    <header class="topbar"><h1 class="brand">임시우 용돈관리</h1><span id="today" class="date-chip"></span></header>
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <img class="characters" src="assets/2026-07-17-family-characters.webp" alt="아빠, 엄마, 시우 픽셀 캐릭터">
+        <div class="wallet"><small>시우의 지갑</small><div id="balance" class="balance">₩0</div></div>
+      </div>
+      <div class="summary-grid">
+        <div class="card summary income"><small>이번 달 받은 돈</small><strong id="monthly-income">₩0</strong></div>
+        <div class="card summary expense"><small>이번 달 쓴 돈</small><strong id="monthly-expense">₩0</strong></div>
+      </div>
+      <div class="action-grid"><button class="big-button sky" data-new-type="Income">＋ 용돈 받기</button><button class="big-button peach" data-new-type="Expense">－ 지출하기</button></div>
+    </section>
+    <section id="screen-form" class="screen">
+      <h2 id="form-title" class="page-title">새 기록</h2>
+      <form id="transaction-form" class="card panel">
+        <div class="type-tabs"><button class="type-tab active" type="button" data-type="Income">용돈 받기</button><button class="type-tab" type="button" data-type="Expense">지출하기</button></div>
+        <input id="type" type="hidden" value="Income">
+        <div class="field"><label for="date">날짜</label><input id="date" class="input" type="date" required></div>
+        <div class="field"><label for="amount">금액</label><input id="amount" class="input" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 10000" required></div>
+        <div id="income-fields" class="field"><label for="from">준 사람</label><select id="from" class="input"><option>아빠</option><option>엄마</option><option>기타</option></select></div>
+        <div class="field"><label for="description">내용</label><input id="description" class="input" maxlength="60" placeholder="무엇에 대한 기록인가요?" required></div>
+        <div class="field"><label for="memo">메모 <small>(선택)</small></label><textarea id="memo" class="input" maxlength="200" placeholder="기억해 둘 내용을 적어 주세요."></textarea></div>
+        <p id="form-error" class="error" role="alert"></p>
+        <button id="save" class="big-button save" type="submit">저장하기</button>
+        <button id="delete" class="big-button delete hidden" type="button">이 기록 삭제</button>
+      </form>
+    </section>
+    <section id="screen-history" class="screen">
+      <h2 class="page-title">용돈 내역</h2>
+      <div class="filters"><select id="period" class="input"><option value="month">이번 달</option><option value="week">이번 주</option><option value="all">전체</option></select><select id="kind" class="input"><option value="all">전체 종류</option><option value="Income">수입</option><option value="Expense">지출</option></select></div>
+      <input id="search" class="input search" type="search" placeholder="내용 검색">
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+  <nav id="bottom-nav" class="bottom-nav" aria-label="주 메뉴"><button class="nav-button active" data-screen="home"><span>🏠</span>홈</button><button class="nav-button" data-screen="form"><span>✍️</span>등록</button><button class="nav-button" data-screen="history"><span>📜</span>내역</button></nav>
+  <script src="2026-07-19-api.js"></script>
+  <script src="2026-07-19-app.js"></script>
+</body>
+</html>

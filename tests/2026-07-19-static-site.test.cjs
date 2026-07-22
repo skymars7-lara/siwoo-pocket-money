@@ -44,6 +44,10 @@ test('아빠와 엄마 캐리커처가 수입 등록 바로가기다', () => {
   assert.match(app, /el\('from'\)\.value=button\.dataset\.incomeFrom/);
 });
 
-test('아이 캐릭터는 이번 화면에 표시하지 않는다', () => {
-  assert.doesNotMatch(html, /family-characters\.webp/);
+test('시우 캐리커처가 지출 등록 바로가기다', () => {
+  assert.equal(fs.existsSync('site/assets/2026-07-22-child-caricature.webp'), true);
+  assert.match(html, /2026-07-22-child-caricature\.webp/);
+  assert.match(html, /data-child-expense/);
+  assert.match(app, /querySelector\('\[data-child-expense\]'\)/);
+  assert.match(app, /resetForm\('Expense'\)/);
 });

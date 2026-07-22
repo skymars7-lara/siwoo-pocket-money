@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const html = fs.readFileSync('site/index.html', 'utf8');
 const api = fs.readFileSync('site/2026-07-19-api.js', 'utf8');
 const app = fs.readFileSync('site/2026-07-19-app.js', 'utf8');
+const css = fs.readFileSync('site/2026-07-19-styles.css', 'utf8');
 
 test('GitHub Pages 핵심 3화면과 외부 자산을 제공한다', () => {
   for (const id of ['screen-home', 'screen-form', 'screen-history', 'bottom-nav']) {
@@ -50,4 +51,5 @@ test('시우 캐리커처가 지출 등록 바로가기다', () => {
   assert.match(html, /data-child-expense/);
   assert.match(app, /querySelector\('\[data-child-expense\]'\)/);
   assert.match(app, /resetForm\('Expense'\)/);
+  assert.match(css, /\.child-button img\{transform:scale\(1\.3\)/);
 });

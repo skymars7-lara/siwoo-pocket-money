@@ -53,3 +53,15 @@ test('시우 캐리커처가 지출 등록 바로가기다', () => {
   assert.match(app, /resetForm\('Expense'\)/);
   assert.match(css, /\.child-button img\{transform:scale\(1\.3\)/);
 });
+
+test('가족 이름만 표시하고 캐릭터 발끝을 맞춘다', () => {
+  for (const name of ['승열', '혜경', '시우']) {
+    assert.match(html, new RegExp(`<strong>${name}</strong>`));
+  }
+  assert.doesNotMatch(html, /<small>용돈 주기<\/small>|<small>지출하기<\/small>/);
+  for (const className of ['dad-character', 'mom-character', 'child-character']) {
+    assert.match(html, new RegExp(`class="${className}"`));
+  }
+  assert.match(css, /align-items:end/);
+  assert.match(css, /object-position:center bottom/);
+});
